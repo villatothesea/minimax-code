@@ -33,7 +33,10 @@ import {
   createBunnyMediaDescriptionRepository,
   createBunnyRoundBudgetExtension,
 } from "./service/bunny/index.js";
-import { createAssignmentPermissionDecisions } from "./service/assignment/index.js";
+import {
+  createAssignmentPermissionDecisions,
+  type AssignmentStatusOptions,
+} from "./service/assignment/index.js";
 import {
   createProtectedRootDecisions,
   readLocalPermissionMode,
@@ -704,6 +707,8 @@ export async function createRuntimeServices(
     plugin: owners.plugin,
     turnSystem: owners.turnSystem,
   });
+  const bunnyBackgroundTasks: AssignmentStatusOptions["backgroundTasks"] =
+    options.compatibility.peripherals?.backgroundTasks;
   const bunny = composeBunnyUnlessUnavailable(
     {
       options: {
@@ -712,7 +717,7 @@ export async function createRuntimeServices(
         bunnyDb,
         userInputTurns: lateBunny.userInputTurns,
         mayCoordinate: lateBunny.mayCoordinate,
-        backgroundTasks: undefined as any,
+        ...(bunnyBackgroundTasks ? { backgroundTasks: bunnyBackgroundTasks } : {}),
         bindClosedTaskBackgroundRoute: () => {},
       } as any,
       sessionSystem,

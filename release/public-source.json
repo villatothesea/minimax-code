@@ -1760,6 +1760,7 @@
     "packages/local-runtime-v2/src/service/assignment/orchestration/report.service.ts",
     "packages/local-runtime-v2/src/service/assignment/orchestration/session-ancestry.ts",
     "packages/local-runtime-v2/src/service/assignment/orchestration/snapshot.service.ts",
+    "packages/local-runtime-v2/src/service/assignment/orchestration/status.service.test.ts",
     "packages/local-runtime-v2/src/service/assignment/orchestration/status.service.ts",
     "packages/local-runtime-v2/src/service/assignment/orchestration/update.service.ts",
     "packages/local-runtime-v2/src/service/assignment/permission/decisions.ts",

@@ -1058,7 +1058,8 @@ export function composeBunnyOwners(
       facts: createAssignmentFacts({
         sessions: sessionSystem,
         inspection: owners.turnSystem.inspection,
-        ...options.compatibility.peripherals,
+        permissions: options.compatibility.peripherals.permissions,
+        questionnaires: options.compatibility.peripherals.questionnaires,
         ...(options.backgroundTasks ? { backgroundTasks: options.backgroundTasks } : {}),
       }),
       events: options.eventBus,

@@ -4,6 +4,8 @@ export { AssignmentService } from './orchestration/assignment.service.js';
 export {
   createAssignmentFacts,
   type AssignmentStatusOptions,
+  type BackgroundTaskItem,
+  type BackgroundTaskListResult,
 } from './orchestration/status.service.js';
 export { initializeAssignments } from './initialize.js';
 export { AssignmentSnapshotService, renderTaskSnapshot } from './orchestration/snapshot.service.js';

@@ -1,5 +1,6 @@
 import { isBunnyEnabledInConfig } from '@mavis/config';
 
+import type { AssignmentStatusOptions } from '../../service/assignment/index.js';
 import type { bindLateBunnyOwners } from './bunny-composition.js';
 import { composeBunnyWithMemory } from './bunny-memory-composition.js';
 import { startupRecoveryControls } from './runtime-services-lifecycle.js';
@@ -52,7 +53,7 @@ export function bunnyCompositionOptions<
   Options extends {
     readonly prepared: {
       readonly backgroundTasks: {
-        readonly service: unknown;
+        readonly service: AssignmentStatusOptions['backgroundTasks'];
         readonly bindClosedTaskRoute: (route: Route) => void;
       };
     };
@@ -66,7 +67,7 @@ export function bunnyCompositionOptions<
     ...options,
     userInputTurns: lateBunny.userInputTurns,
     mayCoordinate: lateBunny.mayCoordinate,
-    backgroundTasks: backgroundTasks.service as Options['prepared']['backgroundTasks']['service'],
+    backgroundTasks: backgroundTasks.service,
     bindClosedTaskBackgroundRoute: (route: Route) => backgroundTasks.bindClosedTaskRoute(route),
   };
 }

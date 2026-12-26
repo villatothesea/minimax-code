@@ -504,6 +504,9 @@ const mocked = vi.hoisted(() => {
       | undefined,
     hostPluginHookSessionOwnership: undefined as unknown,
     miniAppOptions: undefined as Record<string, unknown> | undefined,
+    bunnyCompositionInput: undefined as
+      | { readonly options?: Record<string, unknown> }
+      | undefined,
     materializeMiniAppRuntimePackage: vi.fn(async () => undefined),
     miniAppSupervisor: {
       ready: vi.fn(async () => {
@@ -649,22 +652,28 @@ const noopLogger = {
 
 vi.mock("./application/session/bunny-availability.js", () => ({
   composeBunnyUnlessUnavailable: (
-    input: { owners: { miniAppComposition: { ready: () => Promise<void> } } },
+    input: {
+      options?: Record<string, unknown>;
+      owners: { miniAppComposition: { ready: () => Promise<void> } };
+    },
     _files: unknown,
     close: () => Promise<void>,
-  ) => ({
-    services: {},
-    ready: () => input.owners.miniAppComposition.ready(),
-    recoverAssignments: async () => undefined,
-    recovery: (lifecycle: { close?: () => Promise<void> }, beginClose?: () => void) => ({
-      close: async () => {
-        beginClose?.();
-        await close();
-        await lifecycle.close?.();
-      },
-      startStartupRecovery: () => Promise.resolve(),
-    }),
-  }),
+  ) => {
+    mocked.bunnyCompositionInput = input;
+    return {
+      services: {},
+      ready: () => input.owners.miniAppComposition.ready(),
+      recoverAssignments: async () => undefined,
+      recovery: (lifecycle: { close?: () => Promise<void> }, beginClose?: () => void) => ({
+        close: async () => {
+          beginClose?.();
+          await close();
+          await lifecycle.close?.();
+        },
+        startStartupRecovery: () => Promise.resolve(),
+      }),
+    };
+  },
 }));
 
 vi.mock("./service/session-system/index.js", async (importOriginal) => {
@@ -1016,6 +1025,7 @@ beforeEach(() => {
   mocked.pluginHookSessionEndFence = undefined;
   mocked.hostPluginHookSessionOwnership = undefined;
   mocked.miniAppOptions = undefined;
+  mocked.bunnyCompositionInput = undefined;
   mocked.materializeMiniAppRuntimePackage.mockClear();
   mocked.miniAppSupervisor.ready.mockClear();
   mocked.miniAppSupervisor.close.mockClear();
@@ -4496,6 +4506,33 @@ describe("0.8.5 PTC and Bunny composition wiring", () => {
       expect(
         Array.isArray(mocked.sessionOptions?.["messageWriteObservers"]),
       ).toBe(true);
+    } finally {
+      await services.close();
+    }
+  });
+
+  it("wires compatibility.peripherals.backgroundTasks into Bunny composition options", async () => {
+    const list = vi.fn(async () => []);
+    const backgroundTasks = { list };
+    const compatibility = defaultCompatibility();
+    compatibility.peripherals = {
+      backgroundTasks,
+    } as never;
+
+    const services = await createRuntimeServices({
+      db: {} as AppDb,
+      dataDir: "/data/bunny-bg",
+      logger: noopLogger,
+      scheduler: {} as SchedulerClient,
+      eventBus: new EventBus<GlobalEvent>(),
+      compatibility,
+      agentService: localAgentService,
+    });
+
+    try {
+      expect(mocked.bunnyCompositionInput?.options?.["backgroundTasks"]).toBe(
+        backgroundTasks,
+      );
     } finally {
       await services.close();
     }

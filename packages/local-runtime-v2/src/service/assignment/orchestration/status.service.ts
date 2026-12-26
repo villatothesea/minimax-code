@@ -31,7 +31,7 @@ export interface AssignmentStatusOptions {
       ownerSessionId: string;
       statuses: 'running'[];
       limit: number;
-    }): Promise<{ items: readonly BackgroundTaskItem[] }>;
+    }): Promise<BackgroundTaskListResult>;
   };
 }
 
@@ -157,13 +157,26 @@ function errorOf(session: SessionRecord): { errorMessage?: string } {
   return session.errorMessage ? { errorMessage: session.errorMessage } : {};
 }
 
-interface BackgroundTaskItem {
+export interface BackgroundTaskItem {
   readonly kind?: string;
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
+export type BackgroundTaskListResult =
+  | readonly BackgroundTaskItem[]
+  | { readonly items: readonly BackgroundTaskItem[] };
+
 /** How many running tasks one read looks at; a task rarely has more than a few. */
 const BACKGROUND_SCAN_LIMIT = 20;
+
+function backgroundTaskItems(
+  result: BackgroundTaskListResult | undefined,
+): readonly BackgroundTaskItem[] {
+  if (Array.isArray(result)) return result;
+  if (result && typeof result === 'object' && 'items' in result && Array.isArray(result.items))
+    return result.items;
+  return [];
+}
 
 /**
  * Whether the task still has background work of its own running: a background bash, a
@@ -174,11 +187,13 @@ async function hasBackgroundWork(
   background: NonNullable<AssignmentStatusOptions['backgroundTasks']>,
   sessionId: string,
 ): Promise<boolean> {
-  const { items } = await background.list({
-    ownerSessionId: sessionId,
-    statuses: ['running'],
-    limit: BACKGROUND_SCAN_LIMIT,
-  });
+  const items = backgroundTaskItems(
+    await background.list({
+      ownerSessionId: sessionId,
+      statuses: ['running'],
+      limit: BACKGROUND_SCAN_LIMIT,
+    }),
+  );
   return items.some(
     (task) => !(task.kind === 'bash' && task.metadata?.executionMode === 'managed_foreground'),
   );
